@@ -1,4 +1,5 @@
-// Package bp implements BulletProofs range proofs on the secp256k1 elliptic curve.
+// Package curve implements secp256k1 curve parameters, ECPoint arithmetic,
+// and vector algebra used by the BulletProofs range proof implementation.
 //
 // BulletProofs allow a prover to convince a verifier that a committed value lies
 // within a given range [0, 2^n) without revealing the value itself. This package
@@ -12,15 +13,9 @@
 // non-interactive proofs. The hash-to-scalar function uses the decimal string
 // representations of curve point coordinates; callers who require provable
 // security should switch to a canonical byte encoding.
-package bp
+package curve
 
 import "math/big"
-
-// EC is the package-level CryptoParams used by all proof and verification
-// functions. It is initialised in init() with VecLength=64 (suitable for
-// 64-bit range proofs). Tests that need a different vector length must
-// reinitialise EC before calling proof functions and restore it afterwards.
-var EC CryptoParams
 
 // ECPoint represents an affine point on the elliptic curve.
 type ECPoint struct {

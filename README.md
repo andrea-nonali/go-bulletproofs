@@ -1,6 +1,6 @@
 # go-bulletproofs
 
-A Go implementation of **BulletProofs** — short, non-interactive zero-knowledge range proofs that require no trusted setup.
+A Go implementation of **BulletProofs**: short, non-interactive zero-knowledge range proofs that require no trusted setup.
 
 BulletProofs allow a prover to convince a verifier that a committed value lies within a given range `[0, 2ⁿ)` **without revealing the value itself**. This library implements both single-value and aggregated multi-value range proofs on the **secp256k1** elliptic curve, using the Fiat-Shamir transform to make them non-interactive.
 
@@ -11,6 +11,7 @@ BulletProofs allow a prover to convince a verifier that a committed value lies w
 - [What Are BulletProofs?](#what-are-bulletproofs)
 - [Protocol Overview](#protocol-overview)
 - [Real-World Applications](#real-world-applications)
+- [Package Layout](#package-layout)
 - [Installation](#installation)
 - [Usage](#usage)
   - [Single Range Proof](#single-range-proof)
@@ -27,13 +28,13 @@ BulletProofs allow a prover to convince a verifier that a committed value lies w
 
 A **zero-knowledge proof** lets a prover convince a verifier that a statement is true without disclosing any information beyond the truth of the statement itself. Range proofs are a specific flavour: they prove that a secret value lies within bounds (`0 ≤ v < 2ⁿ`) without revealing `v`.
 
-**The everyday analogy.** Imagine a bank auditor needs to confirm your account balance is non-negative (you are not overdrawn) before approving a transaction. You want the auditor to be satisfied — but you don't want to reveal your exact balance. A range proof is the cryptographic mechanism that lets you do exactly that: you hand the auditor a *commitment* to your balance (a sealed envelope) together with a *proof* that the sealed amount is within the agreed range. The auditor becomes convinced of the fact without ever learning the number.
+**The everyday analogy.** Imagine a bank auditor needs to confirm your account balance is non-negative (you are not overdrawn) before approving a transaction. You want the auditor to be satisfied, but you don't want to reveal your exact balance. A range proof is the cryptographic mechanism that lets you do exactly that: you hand the auditor a *commitment* to your balance (a sealed envelope) together with a *proof* that the sealed amount is within the agreed range. The auditor becomes convinced of the fact without ever learning the number.
 
 BulletProofs improve on older range proof designs in three important ways:
 
 | Property | Older designs (e.g. Borromean ring sigs) | BulletProofs |
 |---|---|---|
-| Proof size | O(n) | O(log n) |
+| Proof size | O(n) | **O(log n)** |
 | Trusted setup required | Varies | **No** |
 | Aggregation | Limited | Yes — m values for ≈ cost of 1 |
 
@@ -69,7 +70,7 @@ The core building block is a logarithmic-size proof that `⟨a, b⟩ = c` for co
 
 ### Multi-Range Proof
 
-For `m` values, the bit vectors and blinding vectors are *concatenated* into a single `(m·n)`-element system. The same inner-product argument then covers all values simultaneously, producing a proof that is only marginally larger than a single-value proof.
+For `m` values, the bit vectors and blinding vectors are *concatenated* into a single `(m·n)`-element system. The same inner-product argument covers all values simultaneously, producing a proof only marginally larger than a single-value proof.
 
 ---
 
@@ -77,11 +78,31 @@ For `m` values, the bit vectors and blinding vectors are *concatenated* into a s
 
 | Application | How BulletProofs Are Used |
 |---|---|
-| **Monero (RingCT)** | Every transaction output carries a BulletProof proving the output value is non-negative and that inputs equal outputs, preventing inflation without revealing amounts |
+| **Monero (RingCT)** | Every transaction output carries a BulletProof proving the output value is non-negative, preventing inflation without revealing amounts |
 | **Mimblewimble / Grin / Beam** | Range proofs on all outputs ensure no coins are created from thin air in a privacy-preserving UTXO model |
 | **Confidential Transactions (Elements / Liquid)** | Bitcoin side-chains hide transfer amounts while keeping the ledger sound via range proofs |
 | **Proof of Solvency** | Exchanges prove total user balances are covered by reserves without publishing individual account balances |
 | **DeFi / zkRollups** | Range proofs on trade amounts and collateral positions enable private on-chain finance |
+
+---
+
+## Package Layout
+
+The module is split into four focused packages with a clean dependency chain:
+
+```
+github.com/andrea-nonali/go-bulletproofs/curve
+    └── github.com/andrea-nonali/go-bulletproofs/commitment
+            └── github.com/andrea-nonali/go-bulletproofs/innerproduct
+                    └── github.com/andrea-nonali/go-bulletproofs/rangeproof
+```
+
+| Package | Import path | Responsibility |
+|---------|-------------|----------------|
+| `curve` | `.../curve` | `ECPoint` type, `CryptoParams`, `EC` global, vector algebra |
+| `commitment` | `.../commitment` | Pedersen vector commitments |
+| `innerproduct` | `.../innerproduct` | Logarithmic inner-product argument (IPA) |
+| `rangeproof` | `.../rangeproof` | Single-value and aggregated range proofs |
 
 ---
 
@@ -97,16 +118,6 @@ go get github.com/andrea-nonali/go-bulletproofs
 
 ## Usage
 
-Import the package:
-
-```go
-import bp "github.com/andrea-nonali/go-bulletproofs"
-```
-
-The package name in code is `bp` (short for BulletProofs). All proof and verification functions operate on the package-level `EC` variable, which is initialised automatically with 64-bit parameters in `init()`.
-
----
-
 ### Single Range Proof
 
 Prove that a secret value `v` lies in `[0, 2⁶⁴)`:
@@ -118,36 +129,41 @@ import (
     "fmt"
     "math/big"
 
-    bp "github.com/andrea-nonali/go-bulletproofs"
+    "github.com/andrea-nonali/go-bulletproofs/rangeproof"
 )
 
 func main() {
-    // Package-level EC is already initialised for 64-bit proofs.
+    // curve.EC is already initialised for 64-bit proofs in init().
     v := big.NewInt(42)
 
-    proof, err := bp.RPProve(v)
+    proof, err := rangeproof.RPProve(v)
     if err != nil {
         panic(err)
     }
 
-    if bp.RPVerify(proof) {
+    if rangeproof.RPVerify(proof) {
         fmt.Println("range proof valid: 0 ≤ v < 2^64")
     }
 }
 ```
 
-To use a different bit-width (e.g. 32-bit), reinitialise `EC` before calling proof functions:
+To use a different bit-width (e.g. 32-bit), reinitialise `curve.EC` before calling proof functions:
 
 ```go
-bp.EC = bp.NewECPrimeGroupKey(32)
-proof, err := bp.RPProve(v)
+import (
+    "github.com/andrea-nonali/go-bulletproofs/curve"
+    "github.com/andrea-nonali/go-bulletproofs/rangeproof"
+)
+
+curve.EC = curve.NewECPrimeGroupKey(32)
+proof, err := rangeproof.RPProve(v)
 ```
 
 ---
 
 ### Multi Range Proof
 
-Aggregate range proofs for `m` values into a single proof. Each value must fit in `EC.V/m` bits:
+Aggregate range proofs for `m` values into a single proof:
 
 ```go
 package main
@@ -156,7 +172,8 @@ import (
     "fmt"
     "math/big"
 
-    bp "github.com/andrea-nonali/go-bulletproofs"
+    "github.com/andrea-nonali/go-bulletproofs/curve"
+    "github.com/andrea-nonali/go-bulletproofs/rangeproof"
 )
 
 func main() {
@@ -167,27 +184,27 @@ func main() {
         big.NewInt(40),
     }
 
-    // Each value must be < 2^(64/4) = 2^16. Reinitialise EC accordingly.
-    bp.EC = bp.NewECPrimeGroupKey(64 * len(values))
+    // Reinitialise EC so each value gets 64 bits (total vector = 4×64 = 256).
+    curve.EC = curve.NewECPrimeGroupKey(64 * len(values))
 
-    proof, err := bp.MRPProve(values)
+    proof, err := rangeproof.MRPProve(values)
     if err != nil {
         panic(err)
     }
 
-    if bp.MRPVerify(proof) {
+    if rangeproof.MRPVerify(proof) {
         fmt.Printf("multi-range proof valid: all %d values are non-negative\n", len(values))
     }
 }
 ```
 
-The per-value range is `[0, 2^(EC.V/m))`. For `m=4` with `EC.V=256` each value may be up to 64 bits; for `m=4` with `EC.V=64` each value is limited to 16 bits.
+The per-value range is `[0, 2^(curve.EC.V/m))`. For `m=4` with `EC.V=256` each value may be up to 64 bits.
 
 ---
 
 ### Inner Product Argument
 
-The inner-product argument is also exported as a standalone building block, useful for constructing other zero-knowledge protocols:
+The IPA is exported as a standalone building block for constructing other zero-knowledge protocols:
 
 ```go
 package main
@@ -196,21 +213,23 @@ import (
     "fmt"
     "math/big"
 
-    bp "github.com/andrea-nonali/go-bulletproofs"
+    "github.com/andrea-nonali/go-bulletproofs/commitment"
+    "github.com/andrea-nonali/go-bulletproofs/curve"
+    "github.com/andrea-nonali/go-bulletproofs/innerproduct"
 )
 
 func main() {
     n := 4
-    bp.EC = bp.NewECPrimeGroupKey(n)
+    curve.EC = curve.NewECPrimeGroupKey(n)
 
     a := []*big.Int{big.NewInt(2), big.NewInt(3), big.NewInt(1), big.NewInt(4)}
     b := []*big.Int{big.NewInt(1), big.NewInt(2), big.NewInt(3), big.NewInt(2)}
 
-    c := bp.InnerProduct(a, b)              // 2·1 + 3·2 + 1·3 + 4·2 = 19
-    P := bp.TwoVectorPCommitWithGens(bp.EC.BPG, bp.EC.BPH, a, b)
-    ipp := bp.InnerProductProve(a, b, c, P, bp.EC.U, bp.EC.BPG, bp.EC.BPH)
+    c := curve.InnerProduct(a, b) // 2·1 + 3·2 + 1·3 + 4·2 = 19
+    P := commitment.TwoVectorPCommitWithGens(curve.EC.BPG, curve.EC.BPH, a, b)
+    ipp := innerproduct.InnerProductProve(a, b, c, P, curve.EC.U, curve.EC.BPG, curve.EC.BPH)
 
-    if bp.InnerProductVerifyFast(c, P, bp.EC.U, bp.EC.BPG, bp.EC.BPH, ipp) {
+    if innerproduct.InnerProductVerifyFast(c, P, curve.EC.U, curve.EC.BPG, curve.EC.BPH, ipp) {
         fmt.Println("inner product proof valid")
     }
 }
@@ -220,56 +239,32 @@ func main() {
 
 ## API Reference
 
-### Setup
+### `curve` package
 
 ```go
-// NewECPrimeGroupKey initialises curve parameters for n-element generator vectors.
-// n must be a power of two. The package-level EC is initialised with n=64 in init().
+// ECPoint is an affine point on secp256k1.
+type ECPoint struct{ X, Y *big.Int }
+
+// CryptoParams holds all curve parameters and generator vectors.
+type CryptoParams struct {
+    KC  *btcec.KoblitzCurve
+    BPG []ECPoint  // per-bit generator vector G
+    BPH []ECPoint  // per-bit generator vector H
+    N   *big.Int   // group order
+    U   ECPoint    // auxiliary generator
+    V   int        // generator vector length (= bit-width)
+    G   ECPoint    // value commitment generator
+    H   ECPoint    // blinding commitment generator
+}
+
+// EC is the package-level CryptoParams, initialised with VecLength=64 in init().
+var EC CryptoParams
+
+// NewECPrimeGroupKey returns CryptoParams for n-element generator vectors.
+// n must be a power of two.
 func NewECPrimeGroupKey(n int) CryptoParams
 
-// EC is the package-level CryptoParams used by all proof functions.
-var EC CryptoParams
-```
-
-### Single Range Proof
-
-```go
-// RPProve generates a range proof that v ∈ [0, 2^EC.V).
-// Returns an error if v < 0 or v ≥ 2^EC.V.
-func RPProve(v *big.Int) (RangeProof, error)
-
-// RPVerify verifies a single-value range proof.
-func RPVerify(rp RangeProof) bool
-```
-
-### Multi Range Proof
-
-```go
-// MRPProve generates an aggregated proof that each value in values lies in
-// [0, 2^(EC.V/m)) where m = len(values).
-// Returns an error if any value is negative or out of range.
-func MRPProve(values []*big.Int) (MultiRangeProof, error)
-
-// MRPVerify verifies an aggregated multi-range proof.
-func MRPVerify(mrp MultiRangeProof) bool
-```
-
-### Inner Product Argument
-
-```go
-// InnerProductProve constructs a proof that ⟨a, b⟩ = c.
-func InnerProductProve(a, b []*big.Int, c *big.Int, P, U ECPoint, G, H []ECPoint) InnerProdArg
-
-// InnerProductVerify verifies an inner-product proof (logarithmic verifier time).
-func InnerProductVerify(c *big.Int, P, U ECPoint, G, H []ECPoint, ipp InnerProdArg) bool
-
-// InnerProductVerifyFast is an optimised verifier using multi-exponentiation.
-func InnerProductVerifyFast(c *big.Int, P, U ECPoint, G, H []ECPoint, ipp InnerProdArg) bool
-```
-
-### Vector Utilities
-
-```go
+// Vector arithmetic (all operations mod EC.N)
 func InnerProduct(a, b []*big.Int) *big.Int
 func VectorAdd(v, w []*big.Int) []*big.Int
 func VectorHadamard(v, w []*big.Int) []*big.Int
@@ -280,6 +275,57 @@ func VectorSum(y []*big.Int) *big.Int
 func RandVector(l int) []*big.Int
 ```
 
+### `commitment` package
+
+```go
+// VectorPCommit commits to value[i] with independent random blinding per element.
+func VectorPCommit(value []*big.Int) (curve.ECPoint, []*big.Int)
+
+// TwoVectorPCommit returns Σ (a[i]·BPG[i] + b[i]·BPH[i]).
+func TwoVectorPCommit(a, b []*big.Int) curve.ECPoint
+
+// TwoVectorPCommitWithGens returns Σ (a[i]·G[i] + b[i]·H[i]).
+func TwoVectorPCommitWithGens(G, H []curve.ECPoint, a, b []*big.Int) curve.ECPoint
+```
+
+### `innerproduct` package
+
+```go
+// InnerProdArg is a logarithmic-size proof that ⟨a, b⟩ = c.
+type InnerProdArg struct { ... }
+
+// InnerProductProve constructs a proof that ⟨a, b⟩ = c.
+func InnerProductProve(a, b []*big.Int, c *big.Int, P, U curve.ECPoint, G, H []curve.ECPoint) InnerProdArg
+
+// InnerProductVerify verifies an IPA proof (recursive verifier).
+func InnerProductVerify(c *big.Int, P, U curve.ECPoint, G, H []curve.ECPoint, ipp InnerProdArg) bool
+
+// InnerProductVerifyFast verifies an IPA proof using multi-exponentiation.
+func InnerProductVerifyFast(c *big.Int, P, U curve.ECPoint, G, H []curve.ECPoint, ipp InnerProdArg) bool
+```
+
+### `rangeproof` package
+
+```go
+// RangeProof proves a single committed value lies in [0, 2^EC.V).
+type RangeProof struct { ... }
+
+// RPProve generates a range proof. Returns an error if v < 0 or v ≥ 2^EC.V.
+func RPProve(v *big.Int) (RangeProof, error)
+
+// RPVerify verifies a single-value range proof.
+func RPVerify(rp RangeProof) bool
+
+// MultiRangeProof aggregates proofs for m values, each in [0, 2^(EC.V/m)).
+type MultiRangeProof struct { ... }
+
+// MRPProve generates an aggregated proof. Returns an error if any value is out of range.
+func MRPProve(values []*big.Int) (MultiRangeProof, error)
+
+// MRPVerify verifies an aggregated multi-range proof.
+func MRPVerify(mrp MultiRangeProof) bool
+```
+
 ---
 
 ## Security Notes
@@ -288,7 +334,7 @@ func RandVector(l int) []*big.Int
 - **No trusted setup.** Generators `BPG`, `BPH`, `G`, `H`, and `U` are derived deterministically by iterative SHA-256 hashing from the curve's base-point x-coordinate. This nothing-up-my-sleeve construction ensures no party knows the discrete-log relationships between generators.
 - **Fiat-Shamir heuristic.** Challenges are derived by SHA-256 hashing the decimal string representations of curve points. This is not a canonical encoding and provides no domain separation between proof instances. For production deployments requiring provable security, replace with a fixed-length big-endian byte encoding and a domain-separation prefix per proof type.
 - **Not constant-time.** The implementation uses `math/big`, which is not guaranteed to run in constant time. Do not use in contexts where timing side-channels against secret scalars are a concern.
-- **No serialisation.** Proof types are plain Go structs. For wire transport, serialize using `encoding/json`, `encoding/gob`, or a custom binary format.
+- **Global mutable state.** `curve.EC` is a package-level variable shared across goroutines. If you need different vector lengths concurrently, synchronise access or instantiate separate `CryptoParams` and pass them explicitly.
 - **Not audited.** This library is provided for educational and research purposes. It has not undergone a professional security audit.
 
 ---
@@ -298,7 +344,7 @@ func RandVector(l int) []*big.Int
 Run benchmarks with:
 
 ```bash
-go test -bench=. -benchtime=10s ./...
+go test -bench=. -benchtime=10s ./rangeproof/...
 ```
 
 Indicative results on Apple M-series (n = number of values):
@@ -327,4 +373,4 @@ Proof generation is dominated by scalar multiplications; verification benefits f
 
 ## Related
 
-- [go-zkp-equality](https://github.com/andrea-nonali/go-zkp-equality) — Schnorr and Chaum-Pedersen equality proofs on Ristretto255
+- [go-zkp-proofs](https://github.com/andrea-nonali/go-zkp-proofs) — Schnorr and Chaum-Pedersen equality proofs on Ristretto255

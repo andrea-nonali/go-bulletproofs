@@ -1,8 +1,10 @@
-package bp
+package rangeproof
 
 import (
 	"math/big"
 	"testing"
+
+	"github.com/andrea-nonali/go-bulletproofs/curve"
 )
 
 // BenchmarkMRPVerifySize measures proof generation and verification time for
@@ -15,7 +17,7 @@ func BenchmarkMRPVerifySize(b *testing.B) {
 				values[k] = big.NewInt(0)
 			}
 
-			EC = NewECPrimeGroupKey(64 * len(values))
+			curve.EC = curve.NewECPrimeGroupKey(64 * len(values))
 			proof, err := MRPProve(values)
 			if err != nil {
 				b.Fatalf("MRPProve failed: %v", err)
@@ -36,7 +38,7 @@ func BenchmarkMRPProve16(b *testing.B) {
 	for k := range values {
 		values[k] = big.NewInt(0)
 	}
-	EC = NewECPrimeGroupKey(64 * len(values))
+	curve.EC = curve.NewECPrimeGroupKey(64 * len(values))
 
 	var r MultiRangeProof
 	for i := 0; i < b.N; i++ {
@@ -54,7 +56,7 @@ func BenchmarkMRPVerify16(b *testing.B) {
 	for k := range values {
 		values[k] = big.NewInt(0)
 	}
-	EC = NewECPrimeGroupKey(64 * len(values))
+	curve.EC = curve.NewECPrimeGroupKey(64 * len(values))
 	proof, err := MRPProve(values)
 	if err != nil {
 		b.Fatal(err)
@@ -72,7 +74,7 @@ func BenchmarkMRPProve32(b *testing.B) {
 	for k := range values {
 		values[k] = big.NewInt(0)
 	}
-	EC = NewECPrimeGroupKey(64 * len(values))
+	curve.EC = curve.NewECPrimeGroupKey(64 * len(values))
 
 	var r MultiRangeProof
 	for i := 0; i < b.N; i++ {
@@ -90,7 +92,7 @@ func BenchmarkMRPVerify32(b *testing.B) {
 	for k := range values {
 		values[k] = big.NewInt(0)
 	}
-	EC = NewECPrimeGroupKey(64 * len(values))
+	curve.EC = curve.NewECPrimeGroupKey(64 * len(values))
 	proof, err := MRPProve(values)
 	if err != nil {
 		b.Fatal(err)

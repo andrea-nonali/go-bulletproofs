@@ -1,20 +1,23 @@
-package bp
+package innerproduct
 
 import (
 	"math/big"
 	"testing"
+
+	"github.com/andrea-nonali/go-bulletproofs/commitment"
+	"github.com/andrea-nonali/go-bulletproofs/curve"
 )
 
 func testInnerProductProve(t *testing.T, a, b []*big.Int) {
 	t.Helper()
 	n := len(a)
-	EC = NewECPrimeGroupKey(n)
+	curve.EC = curve.NewECPrimeGroupKey(n)
 
-	c := InnerProduct(a, b)
-	P := TwoVectorPCommitWithGens(EC.BPG, EC.BPH, a, b)
-	ipp := InnerProductProve(a, b, c, P, EC.U, EC.BPG, EC.BPH)
+	c := curve.InnerProduct(a, b)
+	P := commitment.TwoVectorPCommitWithGens(curve.EC.BPG, curve.EC.BPH, a, b)
+	ipp := InnerProductProve(a, b, c, P, curve.EC.U, curve.EC.BPG, curve.EC.BPH)
 
-	if !InnerProductVerify(c, P, EC.U, EC.BPG, EC.BPH, ipp) {
+	if !InnerProductVerify(c, P, curve.EC.U, curve.EC.BPG, curve.EC.BPH, ipp) {
 		t.Errorf("InnerProductVerify failed for n=%d", n)
 	}
 }
@@ -22,13 +25,13 @@ func testInnerProductProve(t *testing.T, a, b []*big.Int) {
 func testInnerProductProveFast(t *testing.T, a, b []*big.Int) {
 	t.Helper()
 	n := len(a)
-	EC = NewECPrimeGroupKey(n)
+	curve.EC = curve.NewECPrimeGroupKey(n)
 
-	c := InnerProduct(a, b)
-	P := TwoVectorPCommitWithGens(EC.BPG, EC.BPH, a, b)
-	ipp := InnerProductProve(a, b, c, P, EC.U, EC.BPG, EC.BPH)
+	c := curve.InnerProduct(a, b)
+	P := commitment.TwoVectorPCommitWithGens(curve.EC.BPG, curve.EC.BPH, a, b)
+	ipp := InnerProductProve(a, b, c, P, curve.EC.U, curve.EC.BPG, curve.EC.BPH)
 
-	if !InnerProductVerifyFast(c, P, EC.U, EC.BPG, EC.BPH, ipp) {
+	if !InnerProductVerifyFast(c, P, curve.EC.U, curve.EC.BPG, curve.EC.BPH, ipp) {
 		t.Errorf("InnerProductVerifyFast failed for n=%d", n)
 	}
 }
@@ -63,9 +66,9 @@ func TestInnerProductProveLen8(t *testing.T) {
 }
 
 func TestInnerProductProveLen64Rand(t *testing.T) {
-	EC = NewECPrimeGroupKey(64)
-	a := RandVector(64)
-	b := RandVector(64)
+	curve.EC = curve.NewECPrimeGroupKey(64)
+	a := curve.RandVector(64)
+	b := curve.RandVector(64)
 	testInnerProductProve(t, a, b)
 }
 
@@ -99,8 +102,8 @@ func TestInnerProductVerifyFastLen8(t *testing.T) {
 }
 
 func TestInnerProductVerifyFastLen64Rand(t *testing.T) {
-	EC = NewECPrimeGroupKey(64)
-	a := RandVector(64)
-	b := RandVector(64)
+	curve.EC = curve.NewECPrimeGroupKey(64)
+	a := curve.RandVector(64)
+	b := curve.RandVector(64)
 	testInnerProductProveFast(t, a, b)
 }

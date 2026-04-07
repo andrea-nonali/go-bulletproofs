@@ -1,4 +1,4 @@
-package bp
+package curve
 
 import (
 	"crypto/rand"
@@ -98,8 +98,8 @@ func StrToBigIntArray(str string) []*big.Int {
 	return result
 }
 
-// reverse returns a new slice that is the reversal of l.
-func reverse(l []*big.Int) []*big.Int {
+// Reverse returns a new slice that is the reversal of l.
+func Reverse(l []*big.Int) []*big.Int {
 	result := make([]*big.Int, len(l))
 	for i := range l {
 		result[i] = l[len(l)-i-1]

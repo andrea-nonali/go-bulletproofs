@@ -1,12 +1,14 @@
-package bp
+package commitment
 
 import (
 	"math/big"
 	"testing"
+
+	"github.com/andrea-nonali/go-bulletproofs/curve"
 )
 
 func TestVectorPCommit(t *testing.T) {
-	EC = NewECPrimeGroupKey(3)
+	curve.EC = curve.NewECPrimeGroupKey(3)
 
 	v := []*big.Int{big.NewInt(2), big.NewInt(2), big.NewInt(2)}
 	output, r := VectorPCommit(v)
@@ -16,8 +18,8 @@ func TestVectorPCommit(t *testing.T) {
 	}
 
 	// Verify by recomputing the commitment manually.
-	GVal := EC.BPG[0].Mult(v[0]).Add(EC.BPG[1].Mult(v[1]).Add(EC.BPG[2].Mult(v[2])))
-	HVal := EC.BPH[0].Mult(r[0]).Add(EC.BPH[1].Mult(r[1]).Add(EC.BPH[2].Mult(r[2])))
+	GVal := curve.EC.BPG[0].Mult(v[0]).Add(curve.EC.BPG[1].Mult(v[1]).Add(curve.EC.BPG[2].Mult(v[2])))
+	HVal := curve.EC.BPH[0].Mult(r[0]).Add(curve.EC.BPH[1].Mult(r[1]).Add(curve.EC.BPH[2].Mult(r[2])))
 	expected := GVal.Add(HVal)
 
 	if !output.Equal(expected) {

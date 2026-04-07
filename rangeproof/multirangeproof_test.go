@@ -1,8 +1,10 @@
-package bp
+package rangeproof
 
 import (
 	"math/big"
 	"testing"
+
+	"github.com/andrea-nonali/go-bulletproofs/curve"
 )
 
 func mustMRPProve(t *testing.T, values []*big.Int) MultiRangeProof {
@@ -16,7 +18,7 @@ func mustMRPProve(t *testing.T, values []*big.Int) MultiRangeProof {
 
 func TestMultiRPVerify4Values(t *testing.T) {
 	values := []*big.Int{big.NewInt(0), big.NewInt(0), big.NewInt(0), big.NewInt(0)}
-	EC = NewECPrimeGroupKey(64 * len(values))
+	curve.EC = curve.NewECPrimeGroupKey(64 * len(values))
 	if !MRPVerify(mustMRPProve(t, values)) {
 		t.Error("multi-range proof for 4 zero values failed verification")
 	}
@@ -24,7 +26,7 @@ func TestMultiRPVerify4Values(t *testing.T) {
 
 func TestMultiRPVerify1Value(t *testing.T) {
 	values := []*big.Int{big.NewInt(0)}
-	EC = NewECPrimeGroupKey(64 * len(values))
+	curve.EC = curve.NewECPrimeGroupKey(64 * len(values))
 	if !MRPVerify(mustMRPProve(t, values)) {
 		t.Error("multi-range proof for single value failed verification")
 	}
@@ -32,7 +34,7 @@ func TestMultiRPVerify1Value(t *testing.T) {
 
 func TestMultiRPVerify2Values(t *testing.T) {
 	values := []*big.Int{big.NewInt(0), big.NewInt(1)}
-	EC = NewECPrimeGroupKey(64 * len(values))
+	curve.EC = curve.NewECPrimeGroupKey(64 * len(values))
 	if !MRPVerify(mustMRPProve(t, values)) {
 		t.Error("multi-range proof for 2 values failed verification")
 	}
@@ -44,7 +46,7 @@ func TestMultiRPVerifyVariousSizes(t *testing.T) {
 		for k := range values {
 			values[k] = big.NewInt(0)
 		}
-		EC = NewECPrimeGroupKey(64 * len(values))
+		curve.EC = curve.NewECPrimeGroupKey(64 * len(values))
 		if !MRPVerify(mustMRPProve(t, values)) {
 			t.Errorf("multi-range proof for %d values failed verification", j)
 		}
@@ -53,7 +55,7 @@ func TestMultiRPVerifyVariousSizes(t *testing.T) {
 
 func TestMRPProveRejectsNegative(t *testing.T) {
 	values := []*big.Int{big.NewInt(-1), big.NewInt(0)}
-	EC = NewECPrimeGroupKey(64 * len(values))
+	curve.EC = curve.NewECPrimeGroupKey(64 * len(values))
 	_, err := MRPProve(values)
 	if err == nil {
 		t.Error("MRPProve should return an error for negative values")

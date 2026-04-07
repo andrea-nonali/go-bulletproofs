@@ -1,4 +1,4 @@
-package bp
+package curve
 
 import (
 	"crypto/sha256"
@@ -101,6 +101,12 @@ func NewECPrimeGroupKey(n int) CryptoParams {
 		H:   ch,
 	}
 }
+
+// EC is the package-level CryptoParams used by all proof and verification
+// functions. It is initialised in init() with VecLength=64 (suitable for
+// 64-bit range proofs). Tests that need a different vector length must
+// reinitialise EC before calling proof functions and restore it afterwards.
+var EC CryptoParams
 
 func init() {
 	EC = NewECPrimeGroupKey(VecLength)

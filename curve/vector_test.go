@@ -1,4 +1,4 @@
-package bp
+package curve
 
 import (
 	"crypto/rand"
@@ -6,9 +6,14 @@ import (
 	"testing"
 )
 
+// format returns the base-2 representation of v.
+func format(v *big.Int) string {
+	return v.Text(2)
+}
+
 func TestValueBreakdown(t *testing.T) {
 	v := big.NewInt(20)
-	bits := reverse(StrToBigIntArray(PadLeft(format(v), "0", 64)))
+	bits := Reverse(StrToBigIntArray(PadLeft(format(v), "0", 64)))
 	powers := PowerVector(64, big.NewInt(2))
 	calc := InnerProduct(bits, powers)
 	if v.Cmp(calc) != 0 {
@@ -18,8 +23,10 @@ func TestValueBreakdown(t *testing.T) {
 
 func TestValueBreakdownRandom(t *testing.T) {
 	v, err := rand.Int(rand.Reader, new(big.Int).Exp(big.NewInt(2), big.NewInt(64), EC.N))
-	check(err)
-	bits := reverse(StrToBigIntArray(PadLeft(format(v), "0", 64)))
+	if err != nil {
+		panic(err)
+	}
+	bits := Reverse(StrToBigIntArray(PadLeft(format(v), "0", 64)))
 	powers := PowerVector(64, big.NewInt(2))
 	calc := InnerProduct(bits, powers)
 	if v.Cmp(calc) != 0 {
@@ -44,9 +51,4 @@ func TestInnerProduct(t *testing.T) {
 	if c.Cmp(big.NewInt(16)) != 0 {
 		t.Errorf("InnerProduct([2,2,2,2],[2,2,2,2]) = %s, want 16", c)
 	}
-}
-
-// format wraps fmt.Sprintf to avoid importing fmt in tests.
-func format(v *big.Int) string {
-	return v.Text(2)
 }
